@@ -157,12 +157,12 @@ export class ArtifactStore {
 
 export const artifactStore = new ArtifactStore();
 
-export function startArtifactCleanup(intervalMs = 60 * 60 * 1_000) {
+export function startArtifactCleanup() {
   const interval = setInterval(() => {
     artifactStore.cleanupExpired().catch((error) => {
       console.error('Artifact cleanup failed', error);
     });
-  }, intervalMs);
+  }, 60 * 60 * 1_000);
   interval.unref();
   return interval;
 }

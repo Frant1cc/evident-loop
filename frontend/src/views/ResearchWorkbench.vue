@@ -1,7 +1,6 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue';
 import { PhTrash } from '@phosphor-icons/vue';
-import { demoStatus, refreshDemoStatus } from '../api/demo';
 
 import {
   cancelResearchRun,
@@ -338,8 +337,6 @@ async function send() {
     error.value = err instanceof Error ? err.message : '请求失败';
     await reloadActiveConversation();
     if (!activeRun.value) loading.value = false;
-  } finally {
-    if (demoStatus.value.enabled) void refreshDemoStatus().catch(() => {});
   }
 }
 
@@ -831,7 +828,6 @@ async function confirmWorkbenchGenerate() {
   error.value = '';
   try {
     const rendered = await renderResearchArtifact(generation.id);
-    if (demoStatus.value.enabled) void refreshDemoStatus().catch(() => {});
     const generationResult = normalizeGeneration(rendered.generation);
     upsert({ value: generations.value }, generationResult);
     if (activeWorkbenchGeneration.value?.id === generation.id) {
@@ -869,7 +865,6 @@ async function workbenchRetryOutput(generation: ResearchArtifactGeneration, outp
   error.value = '';
   try {
     const updated = await retryResearchArtifactOutput(outputId);
-    if (demoStatus.value.enabled) void refreshDemoStatus().catch(() => {});
     const generationResult = normalizeGeneration(updated.generation);
     upsert({ value: generations.value }, generationResult);
     if (activeWorkbenchGeneration.value?.id === generation.id) {

@@ -44,14 +44,6 @@ export type ResearchApplicationDependencies = {
   artifactApplication?: Pick<ArtifactApplication, 'deleteConversationArtifacts' | 'flushPendingDrafts' | 'finalizePendingDrafts' | 'listDraftRequests'>;
 };
 
-export type ResearchExecutionLimits = {
-  llm: LlmProvider;
-  toolRuntime: ToolRuntime;
-  signal: AbortSignal;
-  maxToolRounds: number;
-  onSettled: () => void;
-};
-
 /** Use-case boundary for research conversations and durable background runs. */
 export function createResearchApplication(dependencies: ResearchApplicationDependencies) {
   const toolGroups = validateToolGroups(dependencies.toolGroups ?? builtInToolGroups, dependencies.toolRuntime.listModules());
@@ -65,8 +57,7 @@ export function createResearchApplication(dependencies: ResearchApplicationDepen
     content: string,
     toolPolicy: ToolPolicy,
     skillId?: string,
-    attachment?: ResearchAttachmentInput,
-    execution?: ResearchExecutionLimits
+    attachment?: ResearchAttachmentInput
   ) => {
     const effectiveToolPolicy = mergeAutomaticResearchTools(
       toolPolicy,
@@ -83,16 +74,13 @@ export function createResearchApplication(dependencies: ResearchApplicationDepen
       content,
       ...(attachment ? { attachment } : {}),
       toolPolicy: effectiveToolPolicy,
-      toolRuntime: execution?.toolRuntime ?? dependencies.toolRuntime,
+      toolRuntime: dependencies.toolRuntime,
       skill: skill?.snapshot,
       skillRuntime: dependencies.skillRuntime,
-      llm: execution?.llm ?? requireLlm(),
+      llm: requireLlm(),
       model: dependencies.model,
       approvalManager: dependencies.approvalManager,
-      artifactDraftCoordinator: dependencies.artifactApplication,
-      signal: execution?.signal,
-      maxToolRounds: execution?.maxToolRounds,
-      onSettled: execution?.onSettled
+      artifactDraftCoordinator: dependencies.artifactApplication
     });
   };
 
@@ -160,8 +148,7 @@ export function createResearchApplication(dependencies: ResearchApplicationDepen
     },
     updateNote: updateResearchNote,
     deleteNote: deleteResearchNote,
-    startMessage: (conversationId: string, content: string, toolPolicy: ToolPolicy, skillId?: string, execution?: ResearchExecutionLimits) =>
-      startMessage(conversationId, content, toolPolicy, skillId, undefined, execution),
+    startMessage,
     startMessageWithAttachment: async (
       conversationId: string,
       content: string,

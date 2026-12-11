@@ -181,7 +181,7 @@ function clampMargin(value: number) {
 async function request<T>(path: string, init: { method?: string; body?: unknown } = {}) {
   const response = await fetch(path, {
     method: init.method,
-    headers: init.method ? { 'Content-Type': 'application/json', 'X-Requested-With': 'EvidentLoop' } : undefined,
+    headers: init.body === undefined ? undefined : { 'Content-Type': 'application/json' },
     body: init.body === undefined ? undefined : JSON.stringify(init.body)
   });
   const payload = await response.json() as ApiResponse<T>;
