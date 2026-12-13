@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue';
+import { computed, ref, watch } from 'vue';
 import {
   PhArrowCounterClockwise,
   PhArchive,
@@ -7,6 +7,7 @@ import {
   PhFlask,
   PhFlowArrow,
   PhGauge,
+  PhLightbulb,
   PhPlugsConnected,
   PhSlidersHorizontal
 } from '@phosphor-icons/vue';
@@ -14,6 +15,7 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Switch } from '@/components/ui/switch';
 import McpManagementView from './McpManagementView.vue';
+import SkillManagementView from './SkillManagementView.vue';
 import {
   defaultTabVisibility,
   type ConfigurableTabKey,
@@ -22,22 +24,35 @@ import {
 
 defineOptions({ name: 'SettingsView' });
 
+export type SettingsSection = 'navigation' | 'mcp' | 'skills';
+
 const props = defineProps<{
   tabVisibility: TabVisibility;
+  section?: SettingsSection;
 }>();
 
 const emit = defineEmits<{
   'update:tabVisibility': [visibility: TabVisibility];
+  'update:section': [section: SettingsSection];
 }>();
 
-type SettingsSection = 'navigation' | 'mcp';
-
-const activeSection = ref<SettingsSection>('navigation');
+const activeSection = ref<SettingsSection>(props.section ?? 'navigation');
 const contentElement = ref<HTMLElement | null>(null);
 const sections = [
   { key: 'navigation', label: '顶部导航', description: '管理功能入口', icon: PhSlidersHorizontal },
-  { key: 'mcp', label: 'MCP 连接', description: '管理工具与服务器', icon: PhPlugsConnected }
+  { key: 'mcp', label: 'MCP 连接', description: '管理工具与服务器', icon: PhPlugsConnected },
+  { key: 'skills', label: '研究技能', description: '自定义研究方法与指令', icon: PhLightbulb }
 ] satisfies Array<{ key: SettingsSection; label: string; description: string; icon: unknown }>;
+
+watch(
+  () => props.section,
+  (next) => {
+    if (next && next !== activeSection.value) {
+      activeSection.value = next;
+      contentElement.value?.scrollTo({ top: 0 });
+    }
+  }
+);
 
 const tabOptions = [
   {
@@ -98,6 +113,7 @@ function restoreDefaults() {
 
 function selectSection(section: SettingsSection) {
   activeSection.value = section;
+  emit('update:section', section);
   contentElement.value?.scrollTo({ top: 0 });
 }
 </script>
@@ -158,6 +174,7 @@ function selectSection(section: SettingsSection) {
 
       <KeepAlive>
         <McpManagementView v-if="activeSection === 'mcp'" />
+        <SkillManagementView v-else-if="activeSection === 'skills'" />
       </KeepAlive>
     </div>
   </section>

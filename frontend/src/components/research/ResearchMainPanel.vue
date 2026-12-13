@@ -44,6 +44,7 @@ const emit = defineEmits<{
   toggleToolGroup: [id: string];
   toggleStandaloneTool: [name: string];
   selectSkill: [id: string | undefined];
+  manageSkills: [];
   citation: [key: string];
   'open-workbench': [generation: ResearchArtifactGeneration];
   'preview-output': [output: ArtifactOutput];
@@ -125,6 +126,7 @@ const emit = defineEmits<{
           @toggle-tool-group="emit('toggleToolGroup', $event)"
           @toggle-standalone-tool="emit('toggleStandaloneTool', $event)"
           @select-skill="emit('selectSkill', $event)"
+          @manage-skills="emit('manageSkills')"
         />
       </div>
     </footer>

@@ -597,6 +597,7 @@ export const initDb = () => {
   migrateArtifactStatusConstraint();
   migrateArtifactOutputFormatConstraint();
   ensureArtifactDraftRequestSchema();
+  ensureUserSkillsSchema();
 
 // Existing local databases predate durable context state and native tool-call replay.
   // SQLite has no ADD COLUMN IF NOT EXISTS, so keep this tiny, idempotent migration here.
@@ -848,5 +849,33 @@ function ensureArtifactDraftRequestSchema() {
     );
     CREATE INDEX IF NOT EXISTS research_artifact_draft_requests_run_status_idx
     ON research_artifact_draft_requests(conversation_id, research_run_id, status, created_at);
+  `);
+}
+
+function ensureUserSkillsSchema() {
+  sqlite.exec(`
+    CREATE TABLE IF NOT EXISTS user_skills (
+      id TEXT PRIMARY KEY,
+      current_version TEXT NOT NULL,
+      enabled INTEGER NOT NULL DEFAULT 1,
+      archived_at TEXT,
+      created_at TEXT NOT NULL,
+      updated_at TEXT NOT NULL
+    );
+    CREATE TABLE IF NOT EXISTS user_skill_versions (
+      skill_id TEXT NOT NULL,
+      version TEXT NOT NULL,
+      label TEXT NOT NULL,
+      description TEXT NOT NULL,
+      instructions TEXT NOT NULL,
+      recommended_tools_json TEXT NOT NULL,
+      required_tools_json TEXT NOT NULL,
+      digest TEXT NOT NULL,
+      created_at TEXT NOT NULL,
+      PRIMARY KEY (skill_id, version),
+      FOREIGN KEY (skill_id) REFERENCES user_skills(id) ON DELETE CASCADE
+    );
+    CREATE INDEX IF NOT EXISTS user_skill_versions_skill_created_idx
+    ON user_skill_versions(skill_id, created_at);
   `);
 }

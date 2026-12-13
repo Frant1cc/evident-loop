@@ -2,8 +2,8 @@ import { createHash } from 'node:crypto';
 
 import type { OfficialResearchSkill, ResearchSkillSnapshot } from './contracts.js';
 
-const MAX_INSTRUCTIONS_LENGTH = 4_000;
-const ID_PATTERN = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
+export const MAX_INSTRUCTIONS_LENGTH = 4_000;
+export const ID_PATTERN = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 
 export type ResearchSkillRegistry = {
   /** Every registered definition, in registration order. */
@@ -29,7 +29,7 @@ export function createResearchSkillRegistry(
   const latest = new Map<string, OfficialResearchSkill>();
 
   for (const definition of definitions) {
-    validateDefinition(definition, options.knownToolNames);
+    validateSkillDefinition(definition, options.knownToolNames);
     const key = skillKey(definition.id, definition.version);
     if (byKey.has(key)) throw new Error(`Duplicate research skill registration: ${key}`);
     byKey.set(key, definition);
@@ -40,7 +40,7 @@ export function createResearchSkillRegistry(
     list: () => [...byKey.values()],
     getLatest: (id) => latest.get(id),
     getVersion: (id, version) => byKey.get(skillKey(id, version)),
-    digest: (definition) => computeDigest(definition)
+    digest: (definition) => computeSkillDigest(definition)
   };
 }
 
@@ -49,7 +49,7 @@ export function skillKey(id: string, version: string) {
 }
 
 /** Deterministic digest over the fields that define a published skill. */
-function computeDigest(definition: OfficialResearchSkill): string {
+export function computeSkillDigest(definition: OfficialResearchSkill): string {
   const canonical = JSON.stringify({
     id: definition.id,
     version: definition.version,
@@ -68,11 +68,11 @@ export function snapshotMatches(definition: OfficialResearchSkill, snapshot: Res
   return (
     definition.id === snapshot.id &&
     definition.version === snapshot.version &&
-    computeDigest(definition) === snapshot.digest
+    computeSkillDigest(definition) === snapshot.digest
   );
 }
 
-function validateDefinition(definition: OfficialResearchSkill, knownToolNames: Set<string>) {
+export function validateSkillDefinition(definition: OfficialResearchSkill, knownToolNames: Set<string>) {
   if (!ID_PATTERN.test(definition.id)) {
     throw new Error(`Invalid research skill id: ${definition.id}`);
   }

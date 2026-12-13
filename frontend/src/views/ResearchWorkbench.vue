@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onBeforeUnmount, onMounted, ref } from 'vue';
+import { computed, onActivated, onBeforeUnmount, onMounted, ref } from 'vue';
 import { PhTrash } from '@phosphor-icons/vue';
 
 import {
@@ -72,6 +72,10 @@ import type { ToolPolicy } from '../types/tasks';
 import { upsertToolApproval } from '../types/approvals';
 
 defineOptions({ name: 'ResearchWorkbench' });
+
+const emit = defineEmits<{
+  manageSkills: [];
+}>();
 
 const conversations = ref<ResearchConversation[]>([]);
 const activeConversationId = ref<string>();
@@ -217,12 +221,19 @@ async function loadSkills() {
   try {
     const { skills } = await listResearchSkills();
     availableSkills.value = skills;
+    if (selectedSkillId.value && !skills.some((skill) => skill.id === selectedSkillId.value)) {
+      selectedSkillId.value = undefined;
+    }
   } catch {
     // Skills are optional; a failed load leaves the next turn without a selected skill.
     availableSkills.value = [];
     selectedSkillId.value = undefined;
   }
 }
+
+onActivated(() => {
+  void loadSkills();
+});
 
 const selectedSkill = computed(() => availableSkills.value.find((skill) => skill.id === selectedSkillId.value));
 const lockedToolGroupIds = computed(() => requiredGroupIds(
@@ -1041,6 +1052,7 @@ const allGenerations = computed(() => generations.value);
         @toggle-tool-group="toggleToolGroup"
         @toggle-standalone-tool="toggleStandaloneTool"
         @select-skill="selectSkill"
+        @manage-skills="emit('manageSkills')"
         @citation="selectCitation"
         @open-workbench="openWorkbench"
         @preview-output="previewOutput = $event"

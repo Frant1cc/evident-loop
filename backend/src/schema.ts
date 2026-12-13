@@ -394,3 +394,24 @@ export const agentArtifacts = sqliteTable('agent_artifacts', {
   createdAt: text('created_at').notNull(),
   updatedAt: text('updated_at').notNull()
 });
+
+export const userSkills = sqliteTable('user_skills', {
+  id: text('id').primaryKey(),
+  currentVersion: text('current_version').notNull(),
+  enabled: integer('enabled').notNull().default(1),
+  archivedAt: text('archived_at'),
+  createdAt: text('created_at').notNull(),
+  updatedAt: text('updated_at').notNull()
+});
+
+export const userSkillVersions = sqliteTable('user_skill_versions', {
+  skillId: text('skill_id').notNull(),
+  version: text('version').notNull(),
+  label: text('label').notNull(),
+  description: text('description').notNull(),
+  instructions: text('instructions').notNull(),
+  recommendedToolsJson: text('recommended_tools_json').notNull(),
+  requiredToolsJson: text('required_tools_json').notNull(),
+  digest: text('digest').notNull(),
+  createdAt: text('created_at').notNull()
+});

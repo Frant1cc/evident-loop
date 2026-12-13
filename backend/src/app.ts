@@ -15,12 +15,21 @@ import { evaluationsRouter } from './routes/evaluations.js';
 import { healthRouter } from './routes/health.js';
 import { knowledgeRouter } from './routes/knowledge.js';
 import { createResearchRouter } from './routes/research.js';
+import { createSkillsRouter } from './routes/skills.js';
 import { createTasksRouter } from './routes/tasks.js';
 import type { ToolCatalog } from './tools/contracts.js';
 import { createToolCatalog, toolCatalog } from './tools/registry.js';
 import { createToolRuntime } from './tools/runtime.js';
 import { createStartDocumentGenerationTool } from './tools/documentGenerationTool.js';
-import { createDefaultResearchSkillRuntime } from './skills/runtime.js';
+import {
+  createResearchSkillRegistry,
+  createResearchSkillRuntime,
+  createSkillManager,
+  createSqliteUserSkillStore,
+  officialResearchSkills,
+  type SkillManager,
+  type UserSkillStore
+} from './skills/index.js';
 import type { McpManager } from './mcp/contracts.js';
 import { createMcpManager } from './mcp/manager.js';
 import { createMcpRouter, mcpSecurityMiddleware } from './mcp/routes.js';
@@ -36,6 +45,8 @@ export type AppDependencies = {
   mcpManager?: McpManager;
   approvalManager?: ApprovalManager;
   artifactApplication?: ArtifactApplication;
+  userSkillStore?: UserSkillStore;
+  skillManager?: SkillManager;
 };
 
 export function createApp(dependencies: AppDependencies = {}) {
@@ -55,8 +66,21 @@ export function createApp(dependencies: AppDependencies = {}) {
   ]);
   const toolRuntime = dependencies.toolRuntime ?? createToolRuntime(tools);
   const approvalManager = dependencies.approvalManager ?? createApprovalManager();
-  const skillRuntime = createDefaultResearchSkillRuntime({
-    knownToolNames: new Set(toolRuntime.getDefinitions().map((tool) => tool.function.name))
+  const builtInModelToolNames = new Set(
+    toolRuntime
+      .listModules()
+      .filter((module) => module.exposedToModel !== false && module.source !== 'mcp')
+      .map((module) => module.definition.function.name)
+  );
+  const officialSkillRegistry = createResearchSkillRegistry(officialResearchSkills, {
+    knownToolNames: builtInModelToolNames
+  });
+  const userSkillStore = dependencies.userSkillStore ?? createSqliteUserSkillStore();
+  const skillRuntime = createResearchSkillRuntime(officialSkillRegistry, userSkillStore);
+  const skillManager = dependencies.skillManager ?? createSkillManager({
+    officialRegistry: officialSkillRegistry,
+    userStore: userSkillStore,
+    allowedToolNames: builtInModelToolNames
   });
 
   // Every browser-facing API shares the same local-deployment trust boundary.
@@ -85,6 +109,7 @@ export function createApp(dependencies: AppDependencies = {}) {
     artifactApplication
   })));
   app.use('/api', createTasksRouter(createTaskApplication({ llm, model, toolRuntime, approvalManager })));
+  app.use('/api/skills', createSkillsRouter(skillManager));
   app.use('/api', dbTestRouter);
   if (dependencies.mcpManager) app.use('/api/mcp', createMcpRouter(dependencies.mcpManager));
 

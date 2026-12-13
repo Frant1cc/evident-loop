@@ -1,7 +1,10 @@
-/** Official research skill declared in code and shipped with the app. */
+export type ResearchSkillSource = 'official' | 'user';
+
+/** Official or user-defined research skill definition. */
 export type OfficialResearchSkill = {
   id: string;
   version: string;
+  source?: ResearchSkillSource;
   label: string;
   description: string;
   instructions: string;
@@ -20,14 +23,51 @@ export type ResearchSkillSnapshot = {
   digest: string;
 };
 
-/** Public metadata returned to the client. Never carries `instructions`. */
+/** Public metadata returned to the research composer. Never carries `instructions`. */
 export type ResearchSkillInfo = {
   id: string;
   version: string;
+  source?: ResearchSkillSource;
   label: string;
   description: string;
   recommendedTools: string[];
   requiredTools: string[];
+};
+
+/** Full skill representation for the settings management surface. */
+export type ManagedResearchSkill = {
+  id: string;
+  version: string;
+  source: ResearchSkillSource;
+  readonly: boolean;
+  enabled: boolean;
+  label: string;
+  description: string;
+  instructions: string;
+  recommendedTools: string[];
+  requiredTools: string[];
+  versionCount: number;
+  createdAt?: string;
+  updatedAt?: string;
+};
+
+export type CreateUserSkillInput = {
+  id?: string;
+  label: string;
+  description: string;
+  instructions: string;
+  recommendedTools: string[];
+  requiredTools: string[];
+  enabled?: boolean;
+};
+
+export type UpdateUserSkillInput = {
+  label: string;
+  description: string;
+  instructions: string;
+  recommendedTools: string[];
+  requiredTools: string[];
+  enabled?: boolean;
 };
 
 /** A registered definition paired with its stable digest and snapshot. */

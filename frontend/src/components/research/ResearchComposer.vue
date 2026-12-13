@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue';
 import { onClickOutside } from '@vueuse/core';
-import { PhArrowUp, PhCaretDown, PhCheck, PhCircleNotch, PhFileText, PhLightbulb, PhPaperclip, PhStop, PhWrench, PhX } from '@phosphor-icons/vue';
+import { PhArrowUp, PhCaretDown, PhCheck, PhCircleNotch, PhFileText, PhGearSix, PhLightbulb, PhPaperclip, PhStop, PhWrench, PhX } from '@phosphor-icons/vue';
 
 import { Button } from '@/components/ui/button';
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible';
@@ -29,6 +29,7 @@ const emit = defineEmits<{
   toggleToolGroup: [id: string];
   toggleStandaloneTool: [name: string];
   selectSkill: [id: string | undefined];
+  manageSkills: [];
 }>();
 
 const toolsOpen = ref(false);
@@ -63,6 +64,11 @@ function handleKeydown(event: KeyboardEvent) {
 function selectSkill(id: string | undefined) {
   emit('selectSkill', id);
   skillsOpen.value = false;
+}
+
+function openSkillManager() {
+  skillsOpen.value = false;
+  emit('manageSkills');
 }
 
 function handleToggleStandaloneTool(name: string) {
@@ -119,7 +125,7 @@ function selectAttachment(event: Event) {
         <Button type="button" variant="ghost" size="icon" class="size-8 shrink-0" :disabled="loading" aria-label="添加文档" title="添加文档" @click="fileInput?.click()">
           <PhPaperclip :size="17" weight="bold" aria-hidden="true" />
         </Button>
-        <div v-if="skills.length" ref="skillsMenu" class="relative">
+        <div ref="skillsMenu" class="relative">
           <Collapsible v-model:open="skillsOpen">
             <CollapsibleTrigger as-child>
               <Button type="button" variant="ghost" size="sm" class="gap-1.5" :disabled="loading" :aria-expanded="skillsOpen">
@@ -133,29 +139,49 @@ function selectAttachment(event: Event) {
               class="absolute bottom-full left-0 z-30 mb-2 w-72 overflow-hidden rounded-xl border border-border bg-popover p-1.5 text-popover-foreground shadow-lg data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:animate-in data-[state=open]:fade-in-0"
             >
               <p class="px-2 py-1 text-[11px] font-medium text-muted-foreground">研究技能</p>
-              <button
-                type="button"
-                :disabled="loading || !selectedSkillId"
-                class="flex w-full items-center gap-2 rounded-lg px-2 py-2 text-left text-sm transition-colors hover:bg-accent disabled:cursor-not-allowed disabled:opacity-40"
-                @click="selectSkill(undefined)"
-              >
-                <span class="min-w-0 flex-1 font-medium text-foreground">清除技能</span>
-              </button>
-              <button
-                v-for="skill in skills"
-                :key="skill.id"
-                type="button"
-                :disabled="loading"
-                :aria-pressed="selectedSkillId === skill.id"
-                class="flex w-full items-start gap-2 rounded-lg px-2 py-2 text-left text-sm transition-colors hover:bg-accent disabled:cursor-not-allowed disabled:opacity-60"
-                @click="selectSkill(skill.id)"
-              >
-                <span class="min-w-0 flex-1">
-                  <span class="block font-medium text-foreground">{{ skill.label }}</span>
-                  <span class="block truncate text-[11px] text-muted-foreground">{{ skill.description }}</span>
-                </span>
-                <PhCheck v-if="selectedSkillId === skill.id" :size="15" weight="bold" class="mt-0.5 shrink-0 text-primary" aria-hidden="true" />
-              </button>
+              <div class="max-h-64 overflow-y-auto">
+                <button
+                  type="button"
+                  :disabled="loading || !selectedSkillId"
+                  class="flex w-full items-center gap-2 rounded-lg px-2 py-2 text-left text-sm transition-colors hover:bg-accent disabled:cursor-not-allowed disabled:opacity-40"
+                  @click="selectSkill(undefined)"
+                >
+                  <span class="min-w-0 flex-1 font-medium text-foreground">清除技能</span>
+                </button>
+                <button
+                  v-for="skill in skills"
+                  :key="skill.id"
+                  type="button"
+                  :disabled="loading"
+                  :aria-pressed="selectedSkillId === skill.id"
+                  class="flex w-full items-start gap-2 rounded-lg px-2 py-2 text-left text-sm transition-colors hover:bg-accent disabled:cursor-not-allowed disabled:opacity-60"
+                  @click="selectSkill(skill.id)"
+                >
+                  <span class="min-w-0 flex-1">
+                    <span class="flex items-center gap-1.5 font-medium text-foreground">
+                      <span class="truncate">{{ skill.label }}</span>
+                      <span
+                        v-if="skill.source === 'user'"
+                        class="shrink-0 rounded bg-primary/10 px-1 py-0.5 text-[10px] font-medium text-primary"
+                      >
+                        自定义
+                      </span>
+                    </span>
+                    <span class="block truncate text-[11px] text-muted-foreground">{{ skill.description }}</span>
+                  </span>
+                  <PhCheck v-if="selectedSkillId === skill.id" :size="15" weight="bold" class="mt-0.5 shrink-0 text-primary" aria-hidden="true" />
+                </button>
+              </div>
+              <div class="mt-1 border-t border-border pt-1">
+                <button
+                  type="button"
+                  class="flex w-full items-center gap-2 rounded-lg px-2 py-2 text-left text-xs font-medium text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
+                  @click="openSkillManager"
+                >
+                  <PhGearSix :size="14" weight="bold" aria-hidden="true" />
+                  <span>管理研究技能…</span>
+                </button>
+              </div>
             </CollapsibleContent>
           </Collapsible>
         </div>

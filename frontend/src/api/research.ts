@@ -57,6 +57,7 @@ export type ResearchToolGroupInfo = {
 export type ResearchSkillInfo = {
   id: string;
   version: string;
+  source?: 'official' | 'user';
   label: string;
   description: string;
   recommendedTools: string[];
